@@ -1,0 +1,5 @@
+.stage{position:relative;overflow:hidden;font-kerning:normal}
+.stage .pic,.stage .shade{position:absolute;inset:0}.stage .pic{background:center/cover no-repeat}.stage .shade{background:#000}
+.stage .box{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column}.stage .txt{width:100%}
+.stage .ref{position:absolute;font-family:system-ui,"Kohinoor Devanagari",sans-serif}
+.stage .fade{animation:fade .35s ease-out}@keyframes fade{from{opacity:0}}

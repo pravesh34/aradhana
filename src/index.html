@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data:">
+<title>Aradhana</title><link rel="stylesheet" href="stage.css"><link rel="stylesheet" href="app.css">
+<header><button id="logo" class="plain"><b><i>●</i> Aradhana</b></button><span class="sp"></span>
+<button id="paste" class="gold" hidden>Paste copied lyrics</button><button id="add">+ Song</button><button id="imp">Import</button><button id="ppt" title="Export the service list as PowerPoint">PowerPoint</button>
+<select id="screen" aria-label="Projector screen"></select><button id="blank" aria-haspopup="true" title="B shows your default screen">Screens ▾</button><button id="proj" class="gold">▶ Present</button></header>
+
+<div id="home" class="view">
+<nav id="nav"><button data-go="home">Home</button><button data-go="bhajan">Bhajan</button><button data-go="chorus">Chorus</button><button data-go="kids">Kids</button><button data-go="songs">Songs</button><button data-go="english">English</button><button data-go="artists">Artists</button><button data-go="lists">Service lists</button><button data-go="custom">Customise</button>
+<span class="sp"></span><button id="get">Get songs</button><button id="exp">Back up</button><button id="abt">About</button></nav>
+<main id="hm"><h1>What are we singing today?</h1>
+<input id="hq" type="search" placeholder="Search by title, number, artist or any line" aria-label="Search all songs">
+<div class="chips" id="chips"><button data-f="">All</button><button data-f="title">Title</button><button data-f="number">Number</button><button data-f="author">Artist</button><button data-f="text">Lyrics</button></div>
+<div id="found" class="found" hidden></div><div id="panel"></div></main>
+<aside class="side"><h4>Today's service</h4><div class="card"><div id="hset"></div><button id="start" class="gold wide">▶ Start presenting</button></div>
+<h4>Add to service</h4><div class="card"><button id="verse" class="wide">+ Bible verse</button><button id="ann" class="wide">+ Announcement</button></div>
+<h4>Recently sung</h4><div class="card" id="recent"></div></aside></div>
+
+<div id="pres" class="view" hidden>
+<aside id="left"><button id="back">← Home</button><input id="q" type="search" placeholder="Search songs…" aria-label="Search songs"><h4 id="lhead">Songs</h4><div class="list" id="songs"></div>
+<h4>Today's service</h4><div class="list short" id="set"></div><div class="two"><button id="keep">Save list</button><button id="clr">Clear</button></div></aside>
+<main id="mid"><div class="top"><h2 id="title">Choose a song</h2><button id="chd">Chords</button><span id="trbox" hidden><button id="dn" aria-label="Transpose down">−</button> <b id="tr">0</b> <button id="up" aria-label="Transpose up">+</button></span><button id="edit">Edit</button><button id="toSet">+ Add to service</button></div><div id="slides"></div></main>
+<aside id="right"><div class="head"><h4>Now presenting</h4><span id="state"></span></div>
+<div class="frame" id="pvf"><div class="stage canvas" id="pv"></div></div>
+<div class="two"><button id="prev">← Previous</button><button id="next" class="gold">Next →</button></div>
+<section id="custom"><div class="head"><h4>Customise</h4><button id="reset" class="plain">Reset to default</button></div>
+<div class="tabs" id="ctabs"><button data-c="text">Text</button><button data-c="back">Background</button><button data-c="layout">Layout</button><button data-c="themes">Themes</button></div><div id="ctl"></div></section></aside></div>
+
+<footer><span id="msg">→ next · ← back · B default screen</span><span class="sp"></span><span id="count"></span><span class="dev" tabindex="0">Contact developer<span class="devcard"><b>Pravesh G Sharma</b><span>Developer</span><button type="button" id="mail" title="Copy email">pravesharma34@gmail.com</button><small id="mailhint">Click the email to copy it</small><small>Developed by Pravesh G Sharma · Built with Claude</small></span></span></footer>
+
+<div id="menu" hidden></div>
+<dialog id="scr"><form method="dialog"><h2 id="sHead">New screen</h2><div class="sgrid"><div id="sForm"></div><div><div class="frame" id="sFrame"><div class="stage canvas" id="sPv"></div></div><p class="e">This is how it looks on the projector.</p></div></div>
+<div class="end"><button type="button" id="sDel">Delete</button><button type="button" id="sCopy">Make a copy</button><span class="sp"></span><button value="no" formnovalidate>Cancel</button><button value="ok" class="gold">Save screen</button></div></form></dialog>
+<dialog id="about"><form method="dialog"><h2>Aradhana</h2><p>A free, non-commercial tool for church and community worship.</p><p><b>Developed by Pravesh G Sharma · Built with Claude</b><br>pravesharma34@gmail.com</p>
+<p>The song collection comes from the app <b>Nepali Christian Lyrics &amp; Chords</b>, used with its developer's permission. Songs belong to their writers; artist names are shown with each song.</p>
+<p>English hymns are public-domain texts from the <b>Open Hymnal Project</b>.</p>
+<p>If a song needs a correction or its writer wants it removed, tell the person who shared this app with you.</p><div class="end"><button>Close</button></div></form></dialog>
+<dialog id="note"><form method="dialog"><h2 id="nHead">Announcement</h2><label><span id="nLab">Heading</span><input id="nT" required></label><label><span id="nBodyLab">Message</span><textarea id="nX" required></textarea></label>
+<div class="end"><button value="no" formnovalidate>Cancel</button><button value="ok" class="gold">Add to service</button></div></form></dialog>
+<dialog id="name"><form method="dialog"><label>Name this service list<input id="lN" required></label><div class="end"><button value="no" formnovalidate>Cancel</button><button value="ok" class="gold">Save</button></div></form></dialog>
+<dialog id="dlg"><form method="dialog"><label>Title<input id="fT" required></label><label>Author<input id="fA"></label><label>Song number<input id="fN"></label><label>Permission or copyright note<input id="fR"></label>
+<label>Lyrics: leave a blank line between verses, write “Chorus:” above the chorus, and put chords in brackets like [G]<textarea id="fX" required></textarea></label><div class="end"><button type="button" id="del">Delete song</button><button value="no" formnovalidate>Cancel</button><button value="ok" class="gold">Save song</button></div></form></dialog>
+<script src="core.js"></script><script src="render.js"></script><script src="app.js"></script><script src="screens.js"></script></html>

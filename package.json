@@ -1,0 +1,20 @@
+{
+  "name": "aradhana",
+  "productName": "Aradhana",
+  "version": "0.7.0",
+  "description": "Song lyrics presenter with a separate projector window",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/core.test.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  },
+  "author": "Pravesh G Sharma <pravesharma34@gmail.com>"
+}
