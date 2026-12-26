@@ -1,0 +1,26 @@
+const { app, BrowserWindow, dialog } = require('electron'), fs = require('fs');
+app.setPath('userData', '/tmp/wp-e2e4'); fs.rmSync('/tmp/wp-e2e4', { recursive: true, force: true }); fs.mkdirSync('/tmp/wp-e2e4');
+dialog.showSaveDialog = async () => ({ canceled: false, filePath: '/tmp/service4.pptx' });
+require(require('path').join(__dirname, '../src/main.js'));
+const w = ms => new Promise(r => setTimeout(r, ms));
+app.whenReady().then(async () => { await w(3500);
+  const c = BrowserWindow.getAllWindows()[0], run = s => c.webContents.executeJavaScript(s).catch(e => { console.log('FAIL', s, e.message); });
+  c.webContents.on('console-message', e => console.log('CONSOLE', e.message));
+  c.setContentSize(1440, 900); await w(500);
+  const shot = async n => { await w(900); fs.writeFileSync('/tmp/shots/' + n, (await c.webContents.capturePage()).toPNG()); };
+  await shot('v4-home.png');
+  await run(`$('hq').value='yeshu';drawHome()`); console.log('found', await run(`document.querySelectorAll('#found .row').length`));
+  await run(`$('chips').querySelector('[data-f=author]').click();$('hq').value='adrian';drawHome()`); console.log('by artist', await run(`document.querySelectorAll('#found .row').length`));
+  await run(`$('hq').value='';scope='';drawHome();document.querySelector('.art').click()`); console.log('artist list', await run(`$('lhead').textContent+' '+document.querySelectorAll('#songs .row').length`));
+  await run(`$('logo').click();document.querySelectorAll('.cat')[1].click()`); console.log('cat', await run(`$('lhead').textContent`));
+  await run(`const i=db.songs.findIndex(s=>s.type==='chorus'&&Core.slides(s.text,3).length>3&&/[\\u0900-\\u097F]/.test(s.text));open(db.songs[i].id);db.opt.max=3;drawSlides();$('toSet').click();$('proj').click()`); await w(500);
+  console.log('windows', BrowserWindow.getAllWindows().length, await run(`[presenting,second,$('msg').textContent].join('|')`));
+  await run(`key('ArrowRight');key('ArrowRight')`); await shot('v4-present.png');
+  console.log('live', await run(`on.i+' '+$('state').textContent+' recent '+db.recent.length`));
+  for (const [t, i] of [['back', 2], ['layout', 3], ['themes', 4]]) { await run(`ctab='${t}';drawControls()`); await shot(`v4-${t}.png`); }
+  await run(`db.opt.theme={...BASE,lang:'en-ne',ne:120,en:90,valign:'bottom',align:'left',width:60};db.opt.max=6;themed(true)`); await shot('v4-big.png');
+  await run(`const n=document.querySelector('#ctl input[type=text]');n.value='Sunday';n.parentElement.querySelector('button').click()`); await w(300);
+  console.log('themes', await run('db.themes.length'), 'chords', await run(`$('chd').click();document.querySelectorAll('#slides .chords').length`));
+  await run(`key('b')`); console.log('black', await run(`$('state').textContent`));
+  await run(`$('ppt').click()`); await w(2500); console.log('pptx', fs.existsSync('/tmp/service4.pptx') && fs.statSync('/tmp/service4.pptx').size);
+  await run(`$('reset').click();$('logo').click();page='lists';drawHome()`); console.log('after reset', await run(`db.opt.theme.lang+' '+db.opt.max`)); app.exit(0); });

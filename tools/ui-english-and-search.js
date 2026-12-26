@@ -1,0 +1,22 @@
+const { app, BrowserWindow, shell, clipboard } = require('electron'), fs = require('fs');
+const dir = '/tmp/wp-e2e5'; app.setPath('userData', dir); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
+// start from a library saved by the previous version
+const lib = JSON.parse(fs.readFileSync(require('path').join(__dirname, '../src/library.json'))).songs;
+fs.writeFileSync(dir + '/library.json', JSON.stringify({ bundled: 2, songs: lib, set: [] }));
+let opened = ''; shell.openExternal = async u => { opened = u; };
+require(require('path').join(__dirname, '../src/main.js'));
+const w = ms => new Promise(r => setTimeout(r, ms));
+app.whenReady().then(async () => { await w(3500);
+  const c = BrowserWindow.getAllWindows()[0], run = s => c.webContents.executeJavaScript(s).catch(e => console.log('FAIL', s, e.message));
+  c.webContents.on('console-message', e => console.log('CONSOLE', e.message));
+  c.setContentSize(1440, 900); await w(500);
+  const shot = async n => { await w(900); fs.writeFileSync('/tmp/shots/' + n, (await c.webContents.capturePage()).toPNG()); };
+  console.log('songs', await run(`db.songs.length+' english '+db.songs.filter(s=>s.type==='english').length`)); await shot('v5-home.png');
+  await clipboard.writeText('old'); await run(`$('hq').value='my test song';drawHome()`); await shot('v5-search.png');
+  await run(`document.querySelector('#found .online').click()`); await w(500); console.log('opened', opened);
+  await run(`pasteLyrics(false)`); console.log('unchanged clipboard opens editor:', await run(`$('dlg').open`));
+  await clipboard.writeText('First test line\nSecond test line\n\nThird test line'); await run(`pasteLyrics(false)`); await w(300);
+  console.log('editor', await run(`[$('dlg').open,$('fT').value,$('fX').value.length].join('|')`));
+  await run(`$('dlg').close('ok')`); await w(600); console.log('saved', await run(`const s=db.songs.at(-1); s.title+' '+s.type`), 'slides', await run(`S.length`));
+  await run(`$('logo').click();document.querySelectorAll('.cat')[4].click()`); await run(`open(db.songs.find(s=>s.title==='Amazing Grace').id);go(0)`); await shot('v5-english.png');
+  app.exit(0); });
