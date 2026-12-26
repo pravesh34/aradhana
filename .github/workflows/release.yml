@@ -34,13 +34,14 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           "/c/Program Files (x86)/NSIS/makensis.exe" //DVERSION=$VERSION build/installer.nsi
-      - name: Mac zip
+      - name: Mac dmg
         if: matrix.platform == 'darwin'
         run: |
           APP=dist/Aradhana-darwin-${{ matrix.arch }}/Aradhana.app
           codesign --force --deep --sign - "$APP"
           NAME=${{ matrix.arch }}; [ $NAME = x64 ] && NAME=intel
-          ditto -c -k --keepParent "$APP" out/Aradhana-mac-$NAME.zip
+          mkdir dmg && ditto "$APP" dmg/Aradhana.app && ln -s /Applications dmg/Applications
+          hdiutil create -volname Aradhana -srcfolder dmg -format UDZO out/Aradhana-mac-$NAME.dmg
       - name: Linux archive
         if: matrix.platform == 'linux'
         run: tar -czf out/Aradhana-linux-x64.tar.gz -C dist Aradhana-linux-x64
@@ -56,5 +57,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Aradhana $GITHUB_REF_NAME" --notes "Download the file for your computer. Install steps are in the README."
+      - run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Aradhana $GITHUB_REF_NAME" --notes "Download the file for your computer. Install steps are in the README."
+          fi
         env: { GH_TOKEN: '${{ github.token }}' }

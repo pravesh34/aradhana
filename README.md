@@ -18,8 +18,8 @@ Get the latest version from the **[Releases page](https://github.com/pravesh34/a
 | Computer | File |
 |---|---|
 | Windows 10/11 (64-bit) | `Aradhana-Setup.exe` |
-| Mac, Apple Silicon (M1 or newer) | `Aradhana-mac-arm64.zip` |
-| Mac, Intel | `Aradhana-mac-intel.zip` |
+| Mac, Apple Silicon (M1 or newer) | `Aradhana-mac-arm64.dmg` |
+| Mac, Intel | `Aradhana-mac-intel.dmg` |
 | Linux (64-bit) | `Aradhana-linux-x64.tar.gz` |
 
 **Tested on:** Mac with Apple Silicon. The Windows, Intel Mac and Linux builds have not been tried on real computers yet.
@@ -30,7 +30,7 @@ Get the latest version from the **[Releases page](https://github.com/pravesh34/a
 3. Aradhana appears on the desktop and in the Start menu.
 
 ### Install on Mac
-1. Download the zip for your Mac (Apple menu → About This Mac shows the chip), double-click it, and drag **Aradhana** to Applications.
+1. Download the `.dmg` for your Mac (Apple menu → About This Mac shows the chip), double-click it, and drag **Aradhana** onto the Applications folder.
 2. Open it once. macOS will refuse because the app is not notarized.
 3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
