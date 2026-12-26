@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, dialog, net, nativeImage, shell, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, dialog, net, nativeImage, shell, clipboard, Menu } = require('electron');
 const fs = require('fs'), path = require('path'), C = require('./core');
 let ctl, out, last = null, presenting = false, wanted = '';
 const file = () => path.join(app.getPath('userData'), 'library.json');
@@ -20,6 +20,7 @@ function openOutput() {
 }
 function closeOutput() { const win = out; out = null; if (win) win.close(); }
 app.whenReady().then(() => {
+  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);   // no Electron menu bar on Windows or Linux
   ctl = new BrowserWindow({ width: 1440, height: 900, minWidth: 980, minHeight: 600, webPreferences: prefs });
   ctl.loadFile(path.join(__dirname, 'index.html'));
   ctl.on('closed', () => { ctl = null; app.quit(); });

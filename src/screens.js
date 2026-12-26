@@ -64,8 +64,8 @@ function drawForm() {
   opt('Background', input('input', 'bg', 'color'), ...(d.gradient ? [el('b', '', 'to'), input('input', 'bg2', 'color')] : []));
   seg('Gradient', 'gradient', [[true, 'On'], [false, 'Off']]);
   opt('Text colours', el('b', '', 'Big'), input('input', 'color', 'color'), el('b', '', 'Small'), input('input', 'sub', 'color'));
-  const font = el('select'); font.setAttribute('aria-label', 'Font'); for (const [v, n] of [['Kohinoor Devanagari', 'Kohinoor'], ['Devanagari Sangam MN', 'Sangam'], ['Devanagari MT', 'Devanagari MT'], ['ITF Devanagari', 'ITF']]) font.append(new Option(n, v));
-  font.value = d.font; font.onchange = () => { d.font = font.value; paintDraft(); }; opt('Font', font);
+  const font = el('select'); font.setAttribute('aria-label', 'Font'); for (const [v, n] of FONTS) font.append(new Option(n, v));
+  font.value = FONTS.some(x => x[0] === d.font) ? d.font : FONTS[0][0]; font.onchange = () => { d.font = font.value; paintDraft(); }; opt('Font', font);
   range('Big size', 'size', 32, 160); range('Small size', 'small', 20, 100);
   seg('Alignment', 'align', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]);
   seg('Position', 'valign', [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']]);

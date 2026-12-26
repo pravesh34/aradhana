@@ -5,7 +5,10 @@ const save = () => api.save(db).catch(e => say('Could not save: ' + e.message)),
 const song = id => db.songs.find(s => s.id === id), note = id => db.notes.find(n => n.id === id), item = id => song(id) || note(id);
 const label = s => (s.number ? s.number + '. ' : '') + s.title;
 const CATS = [['bhajan', 'Bhajan', 'भ', '#5b3a12'], ['chorus', 'Chorus', 'को', '#123f5b'], ['kids', 'Kids', 'बा', '#1d5236'], ['songs', 'Songs', 'गी', '#47235a'], ['english', 'English', 'En', '#5b1f2a']];
-const BASE = { lang: 'ne-en', ne: 64, en: 36, color: '#ffffff', sub: '#ffd98a', font: 'Kohinoor Devanagari', bold: true, shadow: true, align: 'center', spacing: 1.4,
+// Devanagari fonts that come with each system.
+const FONTS = navigator.platform.startsWith('Win') ? [['Nirmala UI', 'Nirmala'], ['Mangal', 'Mangal'], ['Kokila', 'Kokila'], ['Aparajita', 'Aparajita']]
+  : [['Kohinoor Devanagari', 'Kohinoor'], ['Devanagari Sangam MN', 'Sangam'], ['Devanagari MT', 'Devanagari MT'], ['ITF Devanagari', 'ITF']];
+const BASE = { lang: 'ne-en', ne: 64, en: 36, color: '#ffffff', sub: '#ffd98a', font: FONTS[0][0], bold: true, shadow: true, align: 'center', spacing: 1.4,
   bg: '#14305c', bg2: '#071229', gradient: true, image: '', dark: 45, width: 100, valign: 'middle', offset: 0, ref: true, fade: true };
 const PRESETS = [['Deep blue', {}], ['Classic black', { bg: '#000000', gradient: false }], ['Maroon', { bg: '#4a1220', bg2: '#1c060c', color: '#fff6ea', sub: '#ffc97a' }],
   ['Forest', { bg: '#154030', bg2: '#06180f' }], ['Light room', { bg: '#f7f3e8', gradient: false, color: '#17211d', sub: '#8a5a00', shadow: false }]];
@@ -164,7 +167,7 @@ function drawControls() {
     seg('Language', [['ne-en', 'Nepali top'], ['en-ne', 'English top'], ['ne', 'Nepali'], ['en', 'English']], t.lang, v => t.lang = v);
     range('Nepali size', 'ne', 24, 120); range('English size', 'en', 16, 100);
     seg('Lines per slide', [1, 2, 3, 4, 5, 6].map(n => [n, String(n)]), db.opt.max, v => { db.opt.max = v; on = null; });
-    const f = el('select'); f.setAttribute('aria-label', 'Font'); for (const [v, n] of [['Kohinoor Devanagari', 'Kohinoor'], ['Devanagari Sangam MN', 'Sangam'], ['Devanagari MT', 'Devanagari MT'], ['ITF Devanagari', 'ITF']]) f.append(new Option(n, v)); f.value = t.font; f.onchange = () => { t.font = f.value; f.blur(); themed(); }; opt('Font', f);
+    const f = el('select'); f.setAttribute('aria-label', 'Font'); for (const [v, n] of FONTS) f.append(new Option(n, v)); f.value = FONTS.some(x => x[0] === t.font) ? t.font : FONTS[0][0]; f.onchange = () => { t.font = f.value; f.blur(); themed(); }; opt('Font', f);
     onoff('Bold', 'bold'); onoff('Shadow', 'shadow');
     seg('Alignment', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']], t.align, v => t.align = v);
     range('Line spacing', 'spacing', 1.1, 2, .05);
@@ -233,7 +236,7 @@ $('ppt').onclick = async () => { const ids = db.set.length ? db.set : cur ? [cur
 async function drawScreens() { const d = await api.displays(), s = $('screen'), v = s.value; s.replaceChildren(new Option('Screen: automatic', ''), ...d.map(x => new Option(x.name, x.id))); s.value = v; s.hidden = d.length < 2; }
 $('screen').onfocus = drawScreens;
 $('proj').onclick = () => { if (!presenting && $('pres').hidden) { const first = db.set.find(item); if (first) { cur = first; show(true); } else browse({}); } api.toggleOutput($('screen').value); };
-api.onKey(key); api.onOutput((live, ext) => { presenting = live; second = ext; $('proj').classList.toggle('on', live); $('proj').textContent = live ? '■ Stop presenting' : '▶ Present'; if (live) say(ext ? 'Showing on the projector screen.' : 'No projector connected. Plug one in and the slide appears on it.'); else say('Stopped presenting.'); drawScreens(); if (live) send(); else preview(); });
+api.onKey(key); api.onOutput((live, ext) => { presenting = live; second = ext; $('proj').classList.toggle('on', live); $('proj').textContent = live ? '■ Stop presenting' : '▶ Present'; if (live) say(ext ? 'Showing on the projector screen.' : 'No second screen found. Plug in the projector and set the computer to Extend, not Duplicate or Mirror.'); else say('Stopped presenting.'); drawScreens(); if (live) send(); else preview(); });
 addEventListener('resize', () => { if (!$('pres').hidden) { document.querySelectorAll('#slides .frame').forEach(scaleStage); preview(); } });
 api.load().then(d => {
   db = d; db.notes ||= []; db.lists ||= []; db.themes ||= []; db.recent ||= []; db.opt = { max: 4, screen: 'black', ...db.opt }; db.screens ||= seedScreens();
