@@ -1,0 +1,60 @@
+name: Release
+on:
+  push: { tags: ['v*'] }
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, platform: win32, arch: x64 }
+          - { os: macos-14, platform: darwin, arch: arm64 }
+          - { os: macos-14, platform: darwin, arch: x64 }
+          - { os: ubuntu-22.04, platform: linux, arch: x64 }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - name: Package
+        run: |
+          ICON=build/icon.ico; [ ${{ matrix.platform }} = darwin ] && ICON=build/icon.icns
+          npx electron-packager . Aradhana --platform=${{ matrix.platform }} --arch=${{ matrix.arch }} --out=dist --overwrite \
+            --icon=$ICON --app-bundle-id=org.aradhana.app --win32metadata.CompanyName="Pravesh G Sharma" \
+            --ignore='^/(out|dist|test|build|data|docs|design|tools|\.github)($|/)'
+          mkdir -p out
+      - name: Windows installer
+        if: matrix.platform == 'win32'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          "/c/Program Files (x86)/NSIS/makensis.exe" //DVERSION=$VERSION build/installer.nsi
+      - name: Mac zip
+        if: matrix.platform == 'darwin'
+        run: |
+          APP=dist/Aradhana-darwin-${{ matrix.arch }}/Aradhana.app
+          codesign --force --deep --sign - "$APP"
+          NAME=${{ matrix.arch }}; [ $NAME = x64 ] && NAME=intel
+          ditto -c -k --keepParent "$APP" out/Aradhana-mac-$NAME.zip
+      - name: Linux archive
+        if: matrix.platform == 'linux'
+        run: tar -czf out/Aradhana-linux-x64.tar.gz -C dist Aradhana-linux-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}-${{ matrix.arch }}
+          path: out/*
+          retention-days: 3
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Aradhana $GITHUB_REF_NAME" --notes "Download the file for your computer. Install steps are in the README."
+        env: { GH_TOKEN: '${{ github.token }}' }

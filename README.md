@@ -1,38 +1,59 @@
 # Aradhana
 
-A free song lyrics presenter for churches: choose songs on the laptop, show clean slides on the projector. Built and tested for Mac (Apple Silicon); Windows and Linux are planned.
+A free song lyrics presenter for churches. Pick songs on your laptop and show clean, large slides on the projector. Works offline.
 
-- Nepali songs with romanized English, plus public-domain English hymns
-- Screens for welcome, photos and special days
-- Customisable text and backgrounds, chords with transpose, service lists, PowerPoint export
+![The projector showing a hymn](docs/images/projector-song.png)
 
-Run from source: `npm install`, then `npm start`. Tests: `npm test`.
+## Features
+- About 2,000 Nepali songs with romanized text, plus 265 public-domain English hymns
+- One slide at a time, with a separate full-screen projector window
+- Welcome, photo and special-day screens you can edit
+- Text size, colours, fonts, backgrounds and saved themes
+- Chords with transpose, service lists, announcements, Bible verses
+- PowerPoint export, song import and backup
 
-## Importing many songs
-Text file (`.txt`), songs separated by a line of `===`:
+## Download
+Get the latest version from the **[Releases page](https://github.com/pravesh34/aradhana/releases/latest)**.
 
-    {title: Song name}
-    {artist: Writer}
-    {number: 12}
-    {copyright: Used with permission of ...}
-    Verse 1:
-    [G]First line
-    Second line
+| Computer | File |
+|---|---|
+| Windows 10/11 (64-bit) | `Aradhana-Setup.exe` |
+| Mac, Apple Silicon (M1 or newer) | `Aradhana-mac-arm64.zip` |
+| Mac, Intel | `Aradhana-mac-intel.zip` |
+| Linux (64-bit) | `Aradhana-linux-x64.tar.gz` |
 
-    Chorus:
-    Chorus line
-    ===
-    {title: Next song}
-    ...
+**Tested on:** Mac with Apple Silicon. The Windows, Intel Mac and Linux builds have not been tried on real computers yet.
 
-JSON also works: `[{"title":"","author":"","number":"","rights":"","text":""}]`.
+### Install on Windows
+1. Download and double-click `Aradhana-Setup.exe`.
+2. If a blue "Windows protected your PC" box appears, click **More info**, then **Run anyway**. The app is not code-signed.
+3. Aradhana appears on the desktop and in the Start menu.
 
-Import only songs you wrote, public-domain songs, or songs you have permission to use.
+### Install on Mac
+1. Download the zip for your Mac (Apple menu → About This Mac shows the chip), double-click it, and drag **Aradhana** to Applications.
+2. Open it once. macOS will refuse because the app is not notarized.
+3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+### Install on Linux
+    tar -xzf Aradhana-linux-x64.tar.gz
+    cd Aradhana-linux-x64
+    ./Aradhana
+If it stops with a sandbox error, run `sudo chown root chrome-sandbox && sudo chmod 4755 chrome-sandbox` in that folder.
+
+## User guide
+See **[docs/USER-GUIDE.md](docs/USER-GUIDE.md)**.
+
+![Home page](docs/images/home.png)
+
+## Run from source
+Needs Node.js 22 or newer: `npm install`, then `npm start`. Tests: `npm test`.
+
+Releases are built by GitHub Actions when a tag such as `v0.7.1` is pushed.
 
 ## Licence and credits
 The program code is MIT licensed (see LICENSE). **The licence does not cover the song lyrics.**
 
-- `src/library.json`: Nepali songs from the app *Nepali Christian Lyrics & Chords*. They belong to their writers. Do not make this repository public unless you have permission to share them.
+- `src/library.json`: Nepali songs from the app *Nepali Christian Lyrics & Chords*. They belong to their writers. Do not make this repository or its downloads public unless you have permission to share them.
 - `src/english.json`: public-domain texts from the Open Hymnal Project.
 
 Developed by Pravesh G Sharma (pravesharma34@gmail.com) · Built with Claude
