@@ -53,7 +53,7 @@ Releases are built by GitHub Actions when a tag such as `v0.7.1` is pushed.
 ## Licence and credits
 The program code is MIT licensed (see LICENSE). **The licence does not cover the song lyrics.**
 
-- `src/library.json`: Nepali songs from the app *Nepali Christian Lyrics & Chords*. They belong to their writers. Do not make this repository or its downloads public unless you have permission to share them.
+- `src/library.json`: Nepali songs collected from multiple source. They belong to their writers. I do not have authority over this or rights using it under creative copyright if you are an Artist and have problem kindly contact me i will take the necessary measure .
 - `src/english.json`: public-domain texts from the Open Hymnal Project.
 
 Developed by Pravesh G Sharma (pravesharma34@gmail.com) · Built with Claude
