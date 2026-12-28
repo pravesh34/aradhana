@@ -19,7 +19,7 @@ function blankButton() {
   const b = $('blank'); b.textContent = hold ? `● ${screenName(hold)} ▾` : 'Screens ▾'; b.classList.toggle('on', !!hold);
 }
 function showScreen(id) {
-  if ($('pres').hidden) { if (cur && item(cur)) show(true); else browse({}); }
+  if ($('pres').hidden) { if (cur && item(cur)) show(true); else stage(); }
   hold = id; send(true);
 }
 function drawMenu() {

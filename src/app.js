@@ -4,7 +4,14 @@ let db, cur = null, hold = null, on = null, S = [], filter = { type: '', author:
 const save = () => api.save(db).catch(e => say('Could not save: ' + e.message)), say = m => $('msg').textContent = m;
 const song = id => db.songs.find(s => s.id === id), note = id => db.notes.find(n => n.id === id), item = id => song(id) || note(id);
 const label = s => (s.number ? s.number + '. ' : '') + s.title;
-const CATS = [['bhajan', 'Bhajan', 'भ', '#5b3a12'], ['chorus', 'Chorus', 'को', '#123f5b'], ['kids', 'Kids', 'बा', '#1d5236'], ['songs', 'Songs', 'गी', '#47235a'], ['english', 'English', 'En', '#5b1f2a']];
+// Nepali title on top, English underneath.
+function titles(s, prefix = s.number ? s.number + '. ' : '') {
+  const { ne, en } = s.kind ? { ne: '', en: s.title } : Core.names(s), out = [el('span', 'nm', prefix + (ne || en))];
+  if (ne && en && ne !== en) out.push(el('small', '', en));
+  return out;
+}
+const sectionName = () => filter.author || CATS.find(c => c[0] === filter.type)?.[1] || 'All songs';
+const CATS = [['bhajan', 'Bhajan', 'भ', '#5b3a12'], ['church', 'Church Aradhana', 'आ', '#5a1f4a'], ['chorus', 'Chorus', 'को', '#123f5b'], ['kids', 'Kids', 'बा', '#1d5236'], ['songs', 'Songs', 'गी', '#47235a'], ['english', 'English', 'En', '#5b1f2a']];
 // Devanagari fonts that come with each system.
 const FONTS = navigator.platform.startsWith('Win') ? [['Nirmala UI', 'Nirmala'], ['Mangal', 'Mangal'], ['Kokila', 'Kokila'], ['Aparajita', 'Aparajita']]
   : [['Kohinoor Devanagari', 'Kohinoor'], ['Devanagari Sangam MN', 'Sangam'], ['Devanagari MT', 'Devanagari MT'], ['ITF Devanagari', 'ITF']];
@@ -58,15 +65,24 @@ function key(k) {
 addEventListener('keydown', e => { if (e.target.matches('input,textarea,select') || document.querySelector('dialog[open]') || $('pres').hidden || e.metaKey || e.ctrlKey || e.altKey) return; if (e.target.matches('button') && e.key === ' ') e.preventDefault(); if (key(e.key)) e.preventDefault(); });
 
 // ---------- views
-function show(present) { $('home').hidden = present; $('pres').hidden = !present; if (present) { drawList(); drawSet(); drawSlides(); drawControls(); } else drawHome(); }
+let homeTop = 0;
+function show(present) {
+  if (present && !$('home').hidden) homeTop = $('hm').scrollTop;
+  $('home').hidden = present; $('pres').hidden = !present;
+  if (present) { $('back').textContent = '← ' + (page === 'section' ? sectionName() : 'Home'); drawList(); drawSet(); drawSlides(); drawControls(); $('songs').querySelector('.row.on')?.scrollIntoView({ block: 'nearest' }); }
+  else { drawHome(); $('hm').scrollTop = homeTop; }
+}
 function open(id) { cur = id; const wasHome = $('pres').hidden; if (wasHome) show(true); else { drawList(); drawSet(); drawSlides(); } $('slides').scrollTop = 0; }
-function browse(f) { filter = { type: '', author: '', ...f }; $('q').value = ''; const first = pool()[0]; if (!cur || !pool().some(s => s.id === cur)) cur = first?.id || cur; show(true); $('songs').scrollTop = 0; }
+// A section opens as a list of titles; no song is opened until one is clicked.
+function browse(f) { filter = { type: '', author: '', ...f }; page = 'section'; $('q').value = ''; $('hq').value = ''; homeTop = 0; show(false); }
+// The presenting screen on its own, for "Present", "Customise" and the default screens.
+function stage() { filter = { type: '', author: '' }; if (!cur || !item(cur)) cur = pool()[0]?.id; show(true); }
 const num = s => parseInt(s.number, 10) || 1e9;
 const pool = () => db.songs.filter(s => (!filter.type || s.type === filter.type) && (!filter.author || s.author === filter.author)).sort((a, b) => num(a) - num(b));
-function row(s, fn, extra = []) { const r = el('div', 'row' + (s.id === cur ? ' on' : '')), b = btn(label(s), '', fn); if (s.author) b.append(el('small', '', s.author)); r.append(b, ...extra); return r; }
+function row(s, fn, extra = [], prefix) { const r = el('div', 'row' + (s.id === cur ? ' on' : '')), b = btn(null, '', fn); b.append(...titles(s, prefix)); if (s.author) b.append(el('small', '', s.author)); r.append(b, ...extra); return r; }
 function drawList() {
   const q = $('q').value, L = Core.search(q ? db.songs : pool(), q), box = $('songs'); box.replaceChildren();
-  $('lhead').textContent = q ? 'Search results' : filter.author || CATS.find(c => c[0] === filter.type)?.[1] || 'All songs';
+  $('lhead').textContent = q ? 'Search results' : sectionName();
   if (q) box.append(btn('Search online ↗', 'gold online', () => searchOnline(q)));
   if (!L.length) box.append(el('div', 'e', 'No songs match.'));
   for (const s of L.slice(0, 300)) box.append(row(s, () => open(s.id)));
@@ -76,7 +92,7 @@ function drawSet() {
   const box = $('set'); box.replaceChildren(); if (!db.set.length) box.append(el('div', 'e', 'Add songs in the order you will sing them.'));
   db.set.forEach((id, i) => { const s = item(id); if (!s) return;
     const u = btn('↑', 'm', () => { if (i) { db.set.splice(i - 1, 0, db.set.splice(i, 1)[0]); save(); drawSet(); } }), x = btn('×', 'm', () => { db.set.splice(i, 1); save(); drawSet(); });
-    u.setAttribute('aria-label', 'Move up'); x.setAttribute('aria-label', 'Remove'); const r = el('div', 'row' + (id === cur ? ' on' : '')); r.append(btn(s.title, '', () => open(id)), u, x); box.append(r); });
+    u.setAttribute('aria-label', 'Move up'); x.setAttribute('aria-label', 'Remove'); const r = el('div', 'row' + (id === cur ? ' on' : '')); const t = btn(null, '', () => open(id)); t.append(...titles(s, '')); r.append(t, u, x); box.append(r); });
 }
 function lineEl(line, by) {
   const p = el('p', /\[[A-G]/.test(line) ? 'ch' : ''); let at = 0;
@@ -84,7 +100,7 @@ function lineEl(line, by) {
   p.append(line.slice(at)); return p;
 }
 function drawSlides() {
-  const s = item(cur), box = $('slides'), top = box.scrollTop; box.replaceChildren(); S = parts(s); $('title').textContent = s ? s.title : 'Choose a song';
+  const s = item(cur), box = $('slides'), top = box.scrollTop; box.replaceChildren(); S = parts(s); $('title').replaceChildren(...(s ? titles(s, '') : ['Choose a song']));
   const by = s?.transpose || 0; $('edit').hidden = !s || !!s.kind; $('toSet').hidden = !s; $('tr').textContent = (by > 0 ? '+' : '') + by; $('trbox').hidden = !chords; $('chd').classList.toggle('on', chords);
   S.forEach((x, i) => {
     const b = btn(null, 's', () => go(i)), lab = el('span', 'lab'); lab.append(el('b', '', i + 1), x.label); b.append(lab); box.append(b);
@@ -96,15 +112,22 @@ function drawSlides() {
 
 // ---------- home
 function drawHome() {
-  [...$('nav').querySelectorAll('[data-go]')].forEach(b => b.classList.toggle('on', b.dataset.go === page));
+  [...$('nav').querySelectorAll('[data-go]')].forEach(b => b.classList.toggle('on', b.dataset.go === (page === 'section' ? filter.type : page)));
   [...$('chips').children].forEach(b => b.classList.toggle('on', b.dataset.f === scope));
+  const inSection = page === 'section', scopeSongs = inSection ? pool() : db.songs;
+  document.querySelector('#hm h1').textContent = inSection ? sectionName() : 'What are we singing today?';
+  $('hq').placeholder = inSection ? `Search in ${sectionName()} (Nepali or English)` : 'Search by title, number, artist or any line';
   const q = $('hq').value.trim(), found = $('found'), panel = $('panel'); found.hidden = !q; panel.hidden = !!q; found.replaceChildren(); panel.replaceChildren();
   if (q) {
-    const k = Core.key(q), L = !scope ? Core.search(db.songs, q) : db.songs.filter(s => scope === 'number' ? String(s.number).startsWith(q) : Core.key(scope === 'text' ? s.text + '\n' + (s.translit || '') : s[scope]).includes(k));
+    const k = Core.key(q), L = !scope ? Core.search(scopeSongs, q) : scopeSongs.filter(s => scope === 'number' ? String(s.number).startsWith(q) : Core.key(scope === 'text' ? s.text + '\n' + (s.translit || '') : scope === 'title' ? [s.title, Core.names(s).ne, Core.names(s).en].join(' / ') : s[scope]).includes(k));
     if (!L.length) found.append(el('div', 'e', 'No songs match.'));
-    for (const s of L.slice(0, 100)) found.append(row(s, () => { filter = { type: '', author: '' }; $('q').value = ''; open(s.id); }));
+    for (const s of L.slice(0, 100)) found.append(row(s, () => { if (!inSection) filter = { type: '', author: '' }; $('q').value = ''; open(s.id); }));
     if (L.length > 100) found.append(el('div', 'e', `${L.length - 100} more. Type more to narrow the list.`));
     found.prepend(btn(`Search online for “${q}” ↗`, 'gold online', () => searchOnline(q)));
+  } else if (inSection) {
+    const list = pool(), grid = el('div', 'titles');
+    for (const s of list) { const c = btn(null, 'tcard', () => open(s.id)); c.append(...titles(s)); grid.append(c); }
+    panel.append(el('h4', '', `${list.length.toLocaleString()} songs`), list.length ? grid : el('div', 'e', 'No songs here yet.'));
   } else if (page === 'lists') drawLists(panel);
   else {
     const by = new Map(); for (const s of db.songs) if (s.author && !/translated|unknown/i.test(s.author)) by.set(s.author, (by.get(s.author) || 0) + 1);
@@ -120,7 +143,7 @@ function drawHome() {
   }
   const hset = $('hset'); hset.replaceChildren(); const items = db.set.map(item).filter(Boolean);
   if (!items.length) hset.append(el('div', 'e', 'Nothing added yet.'));
-  items.forEach((s, i) => hset.append(row({ ...s, author: '', number: '', title: `${i + 1}. ${s.title}` }, () => open(s.id))));
+  items.forEach((s, i) => { const r = row(s, () => open(s.id), [], `${i + 1}. `); r.querySelectorAll('small').forEach((x, n) => n && x.remove()); hset.append(r); });
   const rec = $('recent'); rec.replaceChildren(); const r = db.recent.map(song).filter(Boolean).slice(0, 5);
   if (!r.length) rec.append(el('div', 'e', 'Songs you present show up here.'));
   r.forEach(s => rec.append(row({ ...s, author: '' }, () => open(s.id))));
@@ -192,14 +215,15 @@ $('ctabs').onclick = e => { if (e.target.dataset.c) { ctab = e.target.dataset.c;
 $('reset').onclick = () => { db.opt.theme = { ...BASE }; db.opt.max = 4; on = null; themed(true); say('Back to the default look.'); };
 
 // ---------- buttons
-$('logo').onclick = $('back').onclick = () => { page = 'home'; $('hq').value = ''; show(false); };
+$('logo').onclick = () => { page = 'home'; homeTop = 0; $('hq').value = ''; show(false); };
+$('back').onclick = () => { if (page !== 'section') page = 'home'; $('hq').value = ''; show(false); };
 $('nav').onclick = e => { const g = e.target.dataset.go; if (!g) return; $('hq').value = '';
   if (CATS.some(c => c[0] === g)) return browse({ type: g });
-  if (g === 'custom') return browse({});
-  page = g; drawHome(); };
+  if (g === 'custom') return stage();
+  page = g; drawHome(); $('hm').scrollTop = 0; };
 $('chips').onclick = e => { if (e.target.dataset.f !== undefined) { scope = e.target.dataset.f; drawHome(); } };
 $('hq').oninput = drawHome; $('q').oninput = drawList;
-$('start').onclick = () => { const first = db.set.find(item); if (first) { cur = first; show(true); } else browse({}); if (!presenting) api.toggleOutput($('screen').value); };
+$('start').onclick = () => { const first = db.set.find(item); if (first) { cur = first; show(true); } else stage(); if (!presenting) api.toggleOutput($('screen').value); };
 $('chd').onclick = () => { chords = !chords; drawSlides(); };
 const tr = d => { const s = song(cur); if (!s) return; s.transpose = ((s.transpose || 0) + d) % 12; save(); drawSlides(); }; $('dn').onclick = () => tr(-1); $('up').onclick = () => tr(1);
 $('next').onclick = () => key('ArrowRight'); $('prev').onclick = () => key('ArrowLeft');
@@ -235,7 +259,7 @@ $('ppt').onclick = async () => { const ids = db.set.length ? db.set : cur ? [cur
 // projector
 async function drawScreens() { const d = await api.displays(), s = $('screen'), v = s.value; s.replaceChildren(new Option('Screen: automatic', ''), ...d.map(x => new Option(x.name, x.id))); s.value = v; s.hidden = d.length < 2; }
 $('screen').onfocus = drawScreens;
-$('proj').onclick = () => { if (!presenting && $('pres').hidden) { const first = db.set.find(item); if (first) { cur = first; show(true); } else browse({}); } api.toggleOutput($('screen').value); };
+$('proj').onclick = () => { if (!presenting && $('pres').hidden) { const first = db.set.find(item); if (first) { cur = first; show(true); } else stage(); } api.toggleOutput($('screen').value); };
 api.onKey(key); api.onOutput((live, ext) => { presenting = live; second = ext; $('proj').classList.toggle('on', live); $('proj').textContent = live ? '■ Stop presenting' : '▶ Present'; if (live) say(ext ? 'Showing on the projector screen.' : 'No second screen found. Plug in the projector and set the computer to Extend, not Duplicate or Mirror.'); else say('Stopped presenting.'); drawScreens(); if (live) send(); else preview(); });
 addEventListener('resize', () => { if (!$('pres').hidden) { document.querySelectorAll('#slides .frame').forEach(scaleStage); preview(); } });
 api.load().then(d => {
@@ -247,3 +271,22 @@ api.load().then(d => {
 });
 
 $('mail').onclick = () => navigator.clipboard.writeText($('mail').textContent).then(() => { $('mailhint').textContent = 'Email copied'; });
+
+// ---------- app updates: checked quietly at start; nothing installs until the button is pressed
+async function checkUpdate(asked) {
+  if (asked) say('Checking for updates…');
+  const r = await api.checkUpdate();
+  if (r.version) { const b = $('update'); b.hidden = false; b.textContent = `⬇ Update to ${r.version}`; say(`Version ${r.version} is ready. Press Update at the top.`); }
+  else if (asked) say(r.error ? 'Could not check for updates. Check the internet connection.' : `You have the latest version (${r.current}).`);
+}
+$('upd').onclick = () => checkUpdate(true);
+$('update').onclick = async () => {
+  if (presenting) return say('Stop presenting first, then update.');
+  const win = navigator.platform.startsWith('Win');
+  if (!confirm(win ? 'Update now? The app will close, update and open again. Your songs and settings are kept.' : 'Download the update now? Your songs and settings are kept.')) return;
+  const b = $('update'), label = b.textContent; b.disabled = true; b.textContent = 'Downloading…'; save();
+  if (!await api.installUpdate()) say('The update did not download. Try again on a good internet connection.');
+  else if (!win) say('Downloaded. Quit Aradhana, then replace the old app with the new one.');
+  b.disabled = false; b.textContent = label;
+};
+checkUpdate(false);

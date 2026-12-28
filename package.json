@@ -1,7 +1,7 @@
 {
   "name": "aradhana",
   "productName": "Aradhana",
-  "version": "0.7.1",
+  "version": "0.9.0",
   "description": "Song lyrics presenter with a separate projector window",
   "main": "src/main.js",
   "scripts": {

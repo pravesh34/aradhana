@@ -20,6 +20,7 @@ function openOutput() {
 }
 function closeOutput() { const win = out; out = null; if (win) win.close(); }
 app.whenReady().then(() => {
+  require('./update').setup({ app, net, shell, ipcMain });
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null);   // no Electron menu bar on Windows or Linux
   ctl = new BrowserWindow({ width: 1440, height: 900, minWidth: 980, minHeight: 600, webPreferences: prefs });
   ctl.loadFile(path.join(__dirname, 'index.html'));
@@ -33,15 +34,15 @@ app.whenReady().then(() => {
     }
     if (fs.existsSync(file())) try { d = JSON.parse(fs.readFileSync(file(), 'utf8')); }
     catch { fs.copyFileSync(file(), file() + '.damaged-' + Date.now()); }   // never overwrite a library we could not read
-    const english = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'english.json'), 'utf8')).songs;
-    const addEnglish = x => { const have = new Set([...x.songs.map(s => s.id), ...(x.removed || [])]); return { ...x, bundled: 3, songs: [...x.songs, ...english().filter(s => !have.has(s.id))] }; };
-    if (d?.bundled === 3) return d;
-    if (d?.bundled === 2) return addEnglish(d);
+    const bundled = n => JSON.parse(fs.readFileSync(path.join(__dirname, n + '.json'), 'utf8')).songs;
+    const addBundled = x => { const have = new Set([...x.songs.map(s => s.id), ...(x.removed || [])]); return { ...x, bundled: 5, songs: [...x.songs, ...['english', 'church'].flatMap(bundled).filter(s => !have.has(s.id))] }; };
+    if (d?.bundled === 5) return d;
+    if (d?.bundled >= 2) return addBundled(d);
     // First run with the bundled library: keep the user's own and edited songs, drop samples and unchanged copies.
     const lib = JSON.parse(fs.readFileSync(path.join(__dirname, 'library.json'), 'utf8')).songs;
     const stock = new Set(lib.map(x => x.title + '\n' + x.text));
     const own = (d?.songs || []).filter(x => !['s1', 's2'].includes(x.id) && !stock.has(x.title + '\n' + x.text));
-    return addEnglish({ ...d, songs: [...own, ...lib], set: (d?.set || []).filter(id => own.some(x => x.id === id)) });
+    return addBundled({ ...d, songs: [...own, ...lib], set: (d?.set || []).filter(id => own.some(x => x.id === id)) });
   });
   ipcMain.handle('save', (_, d) => { fs.writeFileSync(file() + '.tmp', JSON.stringify(d, null, 1)); fs.renameSync(file() + '.tmp', file()); });
   ipcMain.handle('import', async () => {

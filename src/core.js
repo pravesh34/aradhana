@@ -70,17 +70,45 @@
   const key = s => romanize(stripChords(String(s || ''))).toLowerCase().replace(/[^a-z0-9]+/g, ' ')
     .replace(/chh/g, 'ch').replace(/sh/g, 's').replace(/ph/g, 'f').replace(/[wv]/g, 'b').replace(/ee/g, 'i').replace(/oo/g, 'u')
     .replace(/([a-z])\1+/g, '$1').replace(/a\b/g, '').replace(/ +/g, ' ').trim();
+  // Every song gets a Nepali and an English (romanized) title. The Nepali one is read from the lyrics when the stored title is in Latin letters.
+  const DEV = /[\u0900-\u097F]/, named = new WeakMap();
+  const tidy = s => s.replace(/^[\s\d०-९().:ः\-–]+|[\s\d०-९.…,!?\-–|।॥()×{}:]+$/g, '').trim();
+  const lyricLines = text => String(text || '').split('\n').map(l => tidy(stripChords(l).replace(/^\s*(chorus|कोरस|कोः|को\s*[.:ः])[\s:ः.\-–]*/i, '').replace(/ +/g, ' '))).filter(l => DEV.test(l) && l.replace(/[^\u0900-\u097F]/g, '').length > 3);
+  function findPhrase(title, lines) {
+    const want = key(title).replace(/ /g, ''), n = title.trim().split(/\s+/).length; let best = '', score = 0;
+    if (!want) return '';
+    for (const line of lines) {
+      const words = line.split(' '), k = words.map(w => key(w).replace(/ /g, ''));
+      for (let i = 0; i < words.length; i++) for (const len of [n, n - 1, n + 1]) {
+        if (len < 1 || i + len > words.length) continue;
+        const got = k.slice(i, i + len).join(''); let p = 0; while (p < want.length && want[p] === got[p]) p++;
+        const sc = p / Math.max(want.length, got.length);
+        if (sc > score) { score = sc; best = words.slice(i, i + len).join(' '); }
+      }
+      if (score === 1) break;
+    }
+    return score >= 0.75 ? tidy(best) : '';
+  }
+  function names(s) {
+    let c = named.get(s);
+    if (c && c.title === s.title && c.text === s.text) return c;
+    const title = String(s.title || ''); let ne = '', en = title;
+    if (DEV.test(title)) { ne = title; en = romanize(title).replace(/^[^a-z]*[a-z]/, x => x.toUpperCase()); }
+    else if (s.type !== 'english' && !s.kind) { const lines = lyricLines(s.text); ne = findPhrase(title, lines) || (lines[0] || '').slice(0, 60); }
+    named.set(s, c = { title: s.title, text: s.text, ne, en });
+    return c;
+  }
   const cache = new WeakMap();   // folding 2,000 songs on every keystroke is too slow
   function keys(s) {
     let c = cache.get(s);
-    if (!c || c.title !== s.title || c.text !== s.text || c.author !== s.author) cache.set(s, c = { title: s.title, text: s.text, author: s.author, t: key(s.title), b: key([s.author, s.text, s.translit].join(' ')) });
+    if (!c || c.title !== s.title || c.text !== s.text || c.author !== s.author) cache.set(s, c = { title: s.title, text: s.text, author: s.author, t: [s.title, names(s).ne, names(s).en].map(key), b: key([s.author, s.text, s.translit].join(' ')) });
     return c;
   }
   function search(songs, q) {
     const k = key(q); if (!k) return songs.slice();
     return songs.map(s => {
       const { t, b } = keys(s);
-      return [String(s.number || '') === digits(q.trim()) ? 0 : t.startsWith(k) ? 1 : t.includes(k) ? 2 : b.includes(k) ? 3 : k.split(' ').every(w => (t + ' ' + b).includes(w)) ? 4 : 9, s];
+      return [String(s.number || '') === digits(q.trim()) ? 0 : t.some(x => x.startsWith(k)) ? 1 : t.some(x => x.includes(k)) ? 2 : b.includes(k) ? 3 : k.split(' ').every(w => (t.join(' ') + ' ' + b).includes(w)) ? 4 : 9, s];
     }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   }
   // .json: array of songs, or {songs:[...]}. .txt: songs separated by a line of ===, with title on the first line.
@@ -116,6 +144,6 @@
     const have = new Set([...songs.map(s => s.id), ...removed]), same = new Set(songs.map(s => s.title + '\n' + s.text.trim()));
     return incoming.filter(s => !have.has(s.id) && !same.has(s.title + '\n' + s.text.trim()));
   }
-  const api = { plainSlides, fromSource, addNew, COLLECTIONS, sections, slides, transpose, romanize, key, search, parseImport, stripChords, CHORD };
+  const api = { plainSlides, fromSource, addNew, COLLECTIONS, sections, slides, transpose, romanize, key, search, names, parseImport, stripChords, CHORD };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);

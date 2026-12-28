@@ -18,6 +18,16 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+; An in-app update runs this silently: give the app a moment to close, and open it again afterwards.
+Function .onInit
+  IfSilent 0 +2
+  Sleep 3000
+FunctionEnd
+Function .onInstSuccess
+  IfSilent 0 +2
+  Exec '"$INSTDIR\Aradhana.exe"'
+FunctionEnd
+
 Section
   SetOutPath "$INSTDIR"
   File /r "..\dist\Aradhana-win32-x64\*.*"

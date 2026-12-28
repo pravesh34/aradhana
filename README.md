@@ -54,6 +54,11 @@ Releases are built by GitHub Actions when a tag such as `v0.7.1` is pushed.
 The program code is MIT licensed (see LICENSE). **The licence does not cover the song lyrics.**
 
 - `src/library.json`: Nepali songs collected from multiple source. They belong to their writers. I do not have authority over this or rights using it under creative copyright if you are an Artist and have problem kindly contact me i will take the necessary measure .
+- `src/church.json`: songs typed by our church team that were not in the collection above.
 - `src/english.json`: public-domain texts from the Open Hymnal Project.
 
 Developed by Pravesh G Sharma (pravesharma34@gmail.com) · Built with Claude
+
+## Updates
+
+From version 0.9.0 the app checks for a new version when it opens. Press **Update** at the top: Windows installs it and reopens; on Mac and Linux replace the old app with the downloaded one. Songs and settings are kept.
